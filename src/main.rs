@@ -1,9 +1,13 @@
+use std::fs;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::PathBuf;
 use std::time::Duration;
 use clap::Parser;
 use indicatif::{ProgressBar, ProgressStyle};
+use resvg::tiny_skia::Pixmap;
+use resvg::usvg;
+use resvg::usvg::{Options, Transform, Tree};
 use crate::cli_args::CliArgs;
 use crate::input_config::{InputImageReference, JsonConfigFile};
 
@@ -12,7 +16,7 @@ mod input_config;
 
 fn main() {
     let args = CliArgs::parse();
-    if let Err(e) = args.validate() {
+    if let Err(e) = &args.validate() {
         eprintln!("Invalid Arguments: {}", e);
         return;
     }
@@ -31,6 +35,16 @@ fn main() {
             .unwrap()
             .progress_chars("#>-"),
     );
+
+    for image in config.images {
+        if let Err(e) = process_svg(image, &args.output_path) {
+            eprintln!("Failed to process image: {}", e);
+        }
+
+        file_loading_progress_bar.inc(1);
+    }
+
+    file_loading_progress_bar.finish();
 }
 
 fn read_input_config(path: PathBuf) -> Result<JsonConfigFile, Box<dyn std::error::Error>> {
@@ -38,4 +52,37 @@ fn read_input_config(path: PathBuf) -> Result<JsonConfigFile, Box<dyn std::error
     let reader = BufReader::new(file);
     let config = serde_json::from_reader(reader)?;
     Ok(config)
+}
+
+fn process_svg(
+    image_reference: InputImageReference,
+    output_path: &PathBuf
+) -> Result<(), String> {
+    if !image_reference.source_path.exists() {
+        return Err(format!("Input image does not exist at: `{}`", image_reference.source_path.display()));
+    }
+
+    if !image_reference.source_path.is_file() {
+        return Err(format!("Input image path is not a file: `{}`", image_reference.source_path.display()));
+    }
+
+    let file_content = fs::read(&image_reference.source_path)
+        .map_err(|e| format!("Failed to read input image: {}", e))?;
+    let svg = Tree::from_data(&file_content, &Options::default())
+        .map_err(|e| format!("Failed to parse input image: {}", e))?;
+
+    let svg_size = svg.size();
+    let mut pixmap = Pixmap::new(svg_size.width() as u32, svg_size.height() as u32)
+        .ok_or(format!("Failed to create Pixmap of size {}x{}", svg_size.width(), svg_size.height()))?;
+
+    let transform = Transform::default();
+    resvg::render(&svg, transform, &mut pixmap.as_mut());
+
+    let file_stem = image_reference.source_path.file_stem()
+        .unwrap_or_default()
+        .to_string_lossy();
+    let out_path = output_path.join(format!("{}.png", file_stem));
+
+    pixmap.save_png(&out_path)
+        .map_err(|e| format!("Failed to save PNG: {}", e))
 }
