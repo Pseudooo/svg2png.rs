@@ -1,15 +1,13 @@
+use crate::cli_args::CliArgs;
+use crate::input_config::{InputImageReference, JsonConfigFile};
+use clap::Parser;
+use indicatif::{ProgressBar, ProgressStyle};
+use resvg::tiny_skia::Pixmap;
+use resvg::usvg::{Options, Transform, Tree};
 use std::fs;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::PathBuf;
-use std::time::Duration;
-use clap::Parser;
-use indicatif::{ProgressBar, ProgressStyle};
-use resvg::tiny_skia::Pixmap;
-use resvg::usvg;
-use resvg::usvg::{Options, Transform, Tree};
-use crate::cli_args::CliArgs;
-use crate::input_config::{InputImageReference, JsonConfigFile};
 
 mod cli_args;
 mod input_config;

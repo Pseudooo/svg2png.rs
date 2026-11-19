@@ -9,6 +9,4 @@ pub struct JsonConfigFile {
 #[derive(Deserialize)]
 pub struct InputImageReference {
     pub source_path: PathBuf,
-    pub target_width: i32,
-    pub target_height: i32,
 }
