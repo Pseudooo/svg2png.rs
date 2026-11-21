@@ -62,11 +62,11 @@ fn process_svg(
         .map_err(|e| format!("Failed to parse input image: {}", e))?;
 
     let svg_size = svg.size();
-    let mut pixmap = Pixmap::new(svg_size.width() as u32, svg_size.height() as u32)
+    let mut pixmap = Pixmap::new(image_reference.target_width, image_reference.target_height)
         .ok_or(format!("Failed to create Pixmap of size {}x{}", svg_size.width(), svg_size.height()))?;
 
-    let scale_x = svg_size.width() / image_reference.target_width as f32;
-    let scale_y = svg_size.height() / image_reference.target_height as f32;
+    let scale_x = image_reference.target_width as f32 / svg_size.width();
+    let scale_y = image_reference.target_height as f32 / svg_size.height();
     let transform = Transform::from_scale(scale_x, scale_y);
     resvg::render(&svg, transform, &mut pixmap.as_mut());
 
