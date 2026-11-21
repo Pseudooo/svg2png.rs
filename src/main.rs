@@ -67,7 +67,14 @@ fn process_svg(
 
     let scale_x = image_reference.target_width as f32 / svg_size.width();
     let scale_y = image_reference.target_height as f32 / svg_size.height();
-    let transform = Transform::from_scale(scale_x, scale_y);
+
+    let transform = match image_reference.respect_aspect_ratio {
+        Some(true) => {
+            let scale = scale_x.min(scale_y);
+            Transform::from_scale(scale, scale)
+        }
+        _ => Transform::from_scale(scale_x, scale_y)
+    };
     resvg::render(&svg, transform, &mut pixmap.as_mut());
 
     let file_stem = image_reference.source_path.file_stem()
