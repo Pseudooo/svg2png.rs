@@ -62,12 +62,22 @@ fn process_svg(
         .map_err(|e| format!("Failed to parse input image: {}", e))?;
 
     let svg_size = svg.size();
-    let mut pixmap = Pixmap::new(image_reference.target_width, image_reference.target_height)
-        .ok_or(format!("Failed to create Pixmap of size {}x{}", svg_size.width(), svg_size.height()))?;
-
     let scale_x = image_reference.target_width as f32 / svg_size.width();
     let scale_y = image_reference.target_height as f32 / svg_size.height();
-    let transform = Transform::from_scale(scale_x, scale_y);
+
+    let (final_width, final_height, transform) = match image_reference.respect_aspect_ratio {
+        Some(true) => {
+            let scale = scale_x.min(scale_y);
+            let width = (svg_size.width() * scale).round() as u32;
+            let height = (svg_size.height() * scale).round() as u32;
+            (width, height, Transform::from_scale(scale, scale))
+        }
+        _ => (image_reference.target_width, image_reference.target_height, Transform::from_scale(scale_x, scale_y)),
+    };
+
+    let mut pixmap = Pixmap::new(final_width, final_height)
+        .ok_or(format!("Failed to create Pixmap of size {}x{}", svg_size.width(), svg_size.height()))?;
+
     resvg::render(&svg, transform, &mut pixmap.as_mut());
 
     let file_stem = image_reference.source_path.file_stem()

@@ -11,6 +11,7 @@ pub struct InputImageReference {
     pub source_path: PathBuf,
     pub target_width: u32,
     pub target_height: u32,
+    pub respect_aspect_ratio: Option<bool>
 }
 
 impl InputImageReference {
