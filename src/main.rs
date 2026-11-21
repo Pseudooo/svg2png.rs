@@ -30,7 +30,7 @@ fn main() {
 
     let file_loading_progress_bar = ProgressBar::new(config.images.len() as u64);
     file_loading_progress_bar.set_style(
-        ProgressStyle::with_template("[{elapsed_precise}] {spinner:.green} Transforming Files [{bar:40.cyan/blue}] {pos}/{len} ({percent}% | ETA: {eta}")
+        ProgressStyle::with_template("[{elapsed_precise}] {spinner:.green} Transforming Files [{bar:40.cyan/blue}] {pos}/{len} ({percent}%) | ETA: {eta}")
             .unwrap()
             .progress_chars("#>-"),
     );
