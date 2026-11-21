@@ -65,7 +65,9 @@ fn process_svg(
     let mut pixmap = Pixmap::new(svg_size.width() as u32, svg_size.height() as u32)
         .ok_or(format!("Failed to create Pixmap of size {}x{}", svg_size.width(), svg_size.height()))?;
 
-    let transform = Transform::default();
+    let scale_x = svg_size.width() / image_reference.target_width as f32;
+    let scale_y = svg_size.height() / image_reference.target_height as f32;
+    let transform = Transform::from_scale(scale_x, scale_y);
     resvg::render(&svg, transform, &mut pixmap.as_mut());
 
     let file_stem = image_reference.source_path.file_stem()
