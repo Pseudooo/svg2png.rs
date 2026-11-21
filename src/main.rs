@@ -54,13 +54,7 @@ fn process_svg(
     image_reference: &InputImageReference,
     output_path: &PathBuf
 ) -> Result<(), String> {
-    if !image_reference.source_path.exists() {
-        return Err(format!("Input image does not exist at: `{}`", image_reference.source_path.display()));
-    }
-
-    if !image_reference.source_path.is_file() {
-        return Err(format!("Input image path is not a file: `{}`", image_reference.source_path.display()));
-    }
+    image_reference.validate_source_path()?;
 
     let file_content = fs::read(&image_reference.source_path)
         .map_err(|e| format!("Failed to read input image: {}", e))?;
