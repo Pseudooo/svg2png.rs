@@ -1,13 +1,14 @@
 use crate::cli_args::CliArgs;
 use crate::input_config::{InputImageReference, JsonConfigFile};
 use clap::Parser;
-use indicatif::{ProgressBar, ProgressStyle};
+use indicatif::{ParallelProgressIterator, ProgressBar, ProgressStyle};
 use resvg::tiny_skia::Pixmap;
 use resvg::usvg::{Options, Transform, Tree};
 use std::fs;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::PathBuf;
+use rayon::iter::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
 
 mod cli_args;
 mod input_config;
@@ -34,15 +35,12 @@ fn main() {
             .progress_chars("#>-"),
     );
 
-    for image in config.images {
-        if let Err(e) = process_svg(image, &args.output_path) {
-            eprintln!("Failed to process image: {}", e);
-        }
-
-        file_loading_progress_bar.inc(1);
-    }
-
-    file_loading_progress_bar.finish();
+    let results = config.images.par_iter()
+        .enumerate()
+        .progress_with(file_loading_progress_bar)
+        .map(|(_, x)| process_svg(x, &args.output_path))
+        .collect::<Vec<_>>();
+    println!("Processed {} SVG files", results.len());
 }
 
 fn read_input_config(path: PathBuf) -> Result<JsonConfigFile, Box<dyn std::error::Error>> {
@@ -53,7 +51,7 @@ fn read_input_config(path: PathBuf) -> Result<JsonConfigFile, Box<dyn std::error
 }
 
 fn process_svg(
-    image_reference: InputImageReference,
+    image_reference: &InputImageReference,
     output_path: &PathBuf
 ) -> Result<(), String> {
     if !image_reference.source_path.exists() {
